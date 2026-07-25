@@ -26,11 +26,30 @@ npm run build    # 프로덕션 빌드 (dist/)
 각 업체의 실제 서비스 지역을 본뜬 **데모 시뮬레이션 데이터**를 표시합니다.
 새로고침할 때마다 차량 이동·배터리 소모·대여/반납이 시뮬레이션됩니다.
 
+### 업체별 API 제공 현황 (2026년 7월 확인)
+
+| 확인 경로 | 결과 |
+|---|---|
+| 카카오모빌리티 디벨로퍼스 (developers.kakaomobility.com) | 길찾기 API·내비 SDK만 제공. 바이크 위치 조회 API 없음 |
+| GBFS 국제 카탈로그 (MobilityData systems.csv) | 한국 시스템 등록 없음 (카카오·지쿠·쓰윙 등 전무) |
+| 공공데이터포털 (data.go.kr) | 민간 전기자전거 위치 데이터셋 없음 |
+
+즉 현재 국내 민간 업체의 공개 실시간 위치 API는 확인되지 않았습니다. 제휴(B2B)
+계약을 통해 API를 받은 경우 아래 방법으로 바로 연동할 수 있습니다.
+
 ### 실제 데이터 연동 방법
 
 아키텍처는 업체별 어댑터 구조라서, 실데이터 소스가 생기면 코드 수정 없이 설정만 바꾸면 됩니다.
 
-1. **GBFS 피드가 있는 경우** — [`src/providers/config.ts`](src/providers/config.ts)에서 해당 업체의 `mode`를 `'gbfs'`로 바꾸고 `gbfsUrl`에 자동탐색 문서(`gbfs.json`) URL을 지정하세요. GBFS 2.x(`free_bike_status`)와 3.x(`vehicle_status`)를 모두 지원합니다.
+1. **환경변수로 연동 (권장, 코드 수정 불필요)** — `.env.example`을 `.env.local`로 복사한 뒤 해당 업체의 GBFS 자동탐색 문서 URL을 지정하세요. 지정된 업체는 자동으로 데모 대신 실데이터를 사용합니다.
+
+   ```bash
+   cp .env.example .env.local
+   # .env.local 편집:
+   # VITE_GBFS_URL_KAKAO=https://제공받은주소/gbfs.json
+   ```
+
+2. **GBFS 피드가 있는 경우 (설정 파일 수정)** — [`src/providers/config.ts`](src/providers/config.ts)에서 해당 업체의 `mode`를 `'gbfs'`로 바꾸고 `gbfsUrl`에 자동탐색 문서(`gbfs.json`) URL을 지정하세요. GBFS 2.x(`free_bike_status`)와 3.x(`vehicle_status`)를 모두 지원합니다.
 
    ```ts
    {
@@ -43,7 +62,11 @@ npm run build    # 프로덕션 빌드 (dist/)
    }
    ```
 
-2. **자체/제휴 API가 있는 경우** — [`src/providers/`](src/providers/)에 어댑터 파일을 추가하고 `fetchProvider()`(`src/providers/index.ts`)에 분기를 추가하세요. 어댑터는 `Promise<FetchResult>` 하나만 반환하면 됩니다.
+3. **GBFS가 아닌 자체/제휴 API가 있는 경우** — [`src/providers/`](src/providers/)에 어댑터 파일을 추가하고 `fetchProvider()`(`src/providers/index.ts`)에 분기를 추가하세요. 어댑터는 `Promise<FetchResult>` 하나만 반환하면 됩니다.
+
+> 브라우저에서 직접 호출하는 구조이므로, 제공받은 API가 CORS를 허용하지
+> 않거나 API 키를 숨겨야 한다면 간단한 중계 서버(프록시)를 두는 것이
+> 안전합니다. 필요 시 이슈로 남겨 주세요.
 
 > 참고: 업체 앱의 비공개 API를 리버스 엔지니어링해 사용하는 것은 각 서비스
 > 약관 위반일 수 있습니다. 공식 제휴 또는 공개 피드를 이용하세요.

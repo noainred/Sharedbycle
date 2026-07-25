@@ -8,9 +8,13 @@ import type { ProviderInfo } from '../types';
  * 공개하거나 제휴 API 키를 확보하면 mode를 'gbfs'로 바꾸고 gbfsUrl만 넣으면
  * 나머지 코드는 그대로 동작한다. (src/providers/gbfs.ts 참고)
  *
+ * 코드 수정 없이 환경변수로도 연동할 수 있다: .env(또는 .env.local)에
+ * `VITE_GBFS_URL_<업체ID 대문자>` 를 지정하면 해당 업체가 자동으로 GBFS
+ * 모드로 전환된다. 예) VITE_GBFS_URL_KAKAO=https://.../gbfs.json
+ *
  * color는 각 브랜드의 대표색 근사값이며 지도 위 마커 구분용이다.
  */
-export const PROVIDERS: ProviderInfo[] = [
+const BASE_PROVIDERS: ProviderInfo[] = [
   {
     id: 'kakao',
     name: '카카오 T 바이크',
@@ -61,6 +65,15 @@ export const PROVIDERS: ProviderInfo[] = [
     mode: 'demo',
   },
 ];
+
+/** VITE_GBFS_URL_<ID> 환경변수가 있으면 해당 업체를 GBFS 모드로 전환 */
+function applyEnvOverride(provider: ProviderInfo): ProviderInfo {
+  const env = import.meta.env as Record<string, string | undefined>;
+  const url = env[`VITE_GBFS_URL_${provider.id.toUpperCase()}`];
+  return url ? { ...provider, mode: 'gbfs', gbfsUrl: url } : provider;
+}
+
+export const PROVIDERS: ProviderInfo[] = BASE_PROVIDERS.map(applyEnvOverride);
 
 export const PROVIDER_MAP: Record<string, ProviderInfo> = Object.fromEntries(
   PROVIDERS.map((p) => [p.id, p]),
